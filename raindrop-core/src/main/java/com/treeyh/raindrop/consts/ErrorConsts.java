@@ -39,6 +39,25 @@ public class ErrorConsts {
      */
     public final static Integer NEW_ID_FAIL_SEQUENCE_EXCEEDS_MAX_VALUE = 1006;
 
+    /**
+     * worker 租约失效或已丢失
+     */
+    public final static Integer WORKER_LEASE_LOST = 1007;
+
+    /**
+     * 时间戳超出配置位宽或早于起始时间
+     */
+    public final static Integer TIMESTAMP_OUT_OF_RANGE = 1008;
+
+    /**
+     * 未初始化
+     */
+    public final static Integer NOT_INITIALIZED = 1009;
+
+    /**
+     * 无效的业务编号
+     */
+    public final static Integer INVALID_CODE = 1010;
 
     /**
      * 服务端口设置错误
@@ -81,49 +100,49 @@ public class ErrorConsts {
     public final static String WORK_ID_LENGTH_ERROR = "WorkIdLength takes values between 3 and 10";
 
     /**
-     * 服务最大工作id，
+     * 服务最大工作id
      */
     public final static String SERVICE_MAX_MIN_WORK_ID_ERROR = "ServiceMaxWorkId must be greater than ServiceMinWorkId";
 
     /**
      * workid区间错误，3
      */
-    public final static String WORK_ID_RANGE_ERROR_3 = "When WorkIdLength is 3, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 7";
+    public final static String WORK_ID_RANGE_ERROR_3 = "When WorkIdLength is 3, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 7";
 
     /**
      * workid区间错误，4
      */
-    public final static String WORK_ID_RANGE_ERROR_4 = "When WorkIdLength is 4, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 15";
+    public final static String WORK_ID_RANGE_ERROR_4 = "When WorkIdLength is 4, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 15";
 
     /**
      * workid区间错误，5
      */
-    public final static String WORK_ID_RANGE_ERROR_5 = "When WorkIdLength is 5, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 31";
+    public final static String WORK_ID_RANGE_ERROR_5 = "When WorkIdLength is 5, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 31";
 
     /**
      * workid区间错误，6
      */
-    public final static String WORK_ID_RANGE_ERROR_6 = "When WorkIdLength is 6, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 63";
+    public final static String WORK_ID_RANGE_ERROR_6 = "When WorkIdLength is 6, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 63";
 
     /**
      * workid区间错误，7
      */
-    public final static String WORK_ID_RANGE_ERROR_7 = "When WorkIdLength is 7, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 127";
+    public final static String WORK_ID_RANGE_ERROR_7 = "When WorkIdLength is 7, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 127";
 
     /**
      * workid区间错误，8
      */
-    public final static String WORK_ID_RANGE_ERROR_8 = "When WorkIdLength is 8, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 255";
+    public final static String WORK_ID_RANGE_ERROR_8 = "When WorkIdLength is 8, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 255";
 
     /**
      * workid区间错误，9
      */
-    public final static String WORK_ID_RANGE_ERROR_9 = "When WorkIdLength is 9, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 511";
+    public final static String WORK_ID_RANGE_ERROR_9 = "When WorkIdLength is 9, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 511";
 
     /**
      * workid区间错误，10
      */
-    public final static String WORK_ID_RANGE_ERROR_10 = "When WorkIdLength is 10, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 1 to 1023";
+    public final static String WORK_ID_RANGE_ERROR_10 = "When WorkIdLength is 10, ServiceMinWorkId and ServiceMaxWorkId take values in the range of 0 to 1023";
 
     /**
      * workIdLength 取值超过区间
@@ -159,4 +178,24 @@ public class ErrorConsts {
      * 序列超过最大值
      */
     public final static String SEQUENCE_EXCEEDS_MAX_VALUE = "Sequence exceeds maximum value";
+
+    /**
+     * worker 租约失效
+     */
+    public final static String WORKER_LEASE_LOST_ERROR = "Worker lease lost or expired";
+
+    /**
+     * 时间戳越界
+     */
+    public final static String TIMESTAMP_OUT_OF_RANGE_ERROR = "Timestamp out of configured bit range";
+
+    /**
+     * 无可用 worker
+     */
+    public final static String WORKERS_NOT_AVAILABLE_ERROR = "Failed to get an available Worker";
+
+    /**
+     * 无效的 code
+     */
+    public final static String INVALID_CODE_ERROR = "Code must not be null";
 }

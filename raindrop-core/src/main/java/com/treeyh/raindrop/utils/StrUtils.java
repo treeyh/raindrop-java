@@ -1,7 +1,5 @@
 package com.treeyh.raindrop.utils;
 
-import java.util.Objects;
-
 /**
  * @author: Treeyh
  * @version: 1.0
@@ -11,8 +9,8 @@ import java.util.Objects;
  **/
 public class StrUtils {
 
-    public static Boolean isEmpty(String val){
-        return null == val || Objects.equals(val, "");
+    public static Boolean isEmpty(String val) {
+        return null == val || val.trim().isEmpty();
     }
 
     public static Boolean isNotEmpty(String val) {

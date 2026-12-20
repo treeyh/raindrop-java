@@ -6,26 +6,25 @@ import com.treeyh.raindrop.consts.Consts;
 import com.treeyh.raindrop.exception.RaindropException;
 import com.treeyh.raindrop.model.ETimeUnit;
 import com.treeyh.raindrop.utils.DateUtils;
+import com.treeyh.raindrop.utils.StrUtils;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;
-import org.junit.jupiter.api.Test;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Properties;
 
 /**
- * @author: Treeyh
- * @version: 1.0
- * @description:
- * @create: 2023-04-06 17:58
- * @email: tree@ejyi.com
+ * 集成测试公共配置加载（优先级：环境变量 > test_config.local.properties > 默认空配置）
  **/
 @Slf4j
 public class BaseTest {
@@ -33,25 +32,59 @@ public class BaseTest {
     private static HikariDataSource ds;
 
     public static int servicePort = 65510;
-
-    private static String tableName = "soc_raindrop_worker";
-
     public static long beginId = 10L;
-
     public static long endId = 15L;
-
     public static Date startTimeStamp = DateUtils.str2Date("2023-01-01 00:00:00");
 
+    private static Properties loadLocalProperties() {
+        Properties props = new Properties();
+        String path = System.getenv("RAINDROP_TEST_CONFIG");
+        if (StrUtils.isEmpty(path)) {
+            path = "test_config.local.properties";
+        }
+        File file = new File(path);
+        if (!file.exists()) {
+            return props;
+        }
+        try (InputStream in = new FileInputStream(file)) {
+            props.load(in);
+        } catch (IOException e) {
+            log.warn("Failed to load test config {}: {}", path, e.getMessage());
+        }
+        return props;
+    }
+
+    private static String resolve(String envKey, Properties props, String propKey, String defaultVal) {
+        String env = System.getenv(envKey);
+        if (StrUtils.isNotEmpty(env)) {
+            return env.trim();
+        }
+        String prop = props.getProperty(propKey);
+        if (StrUtils.isNotEmpty(prop)) {
+            return prop.trim();
+        }
+        return defaultVal;
+    }
+
     public static RaindropDbConfig getDefaultRaindropDbConfig() {
-        return RaindropDbConfig.builder().dbType(Consts.DB_TYPE_MYSQL)
-                .dbUrl("jdbc:mysql://192.168.40.211:3306/raindrop_db?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC")
-                .dbPassword("2Dv_v2VxnZ8PgG26f")
-//                .dbUrl("jdbc:mysql://192.168.0.134:3306/raindrop_db?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&useSSL=false&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=UTC")
-//                .dbPassword("7Dv_v2VxnZ8PgG26f")
-                .dbName("root")
-                .dbType(Consts.DB_TYPE_MYSQL)
+        Properties props = loadLocalProperties();
+        String dbType = resolve("RAINDROP_TEST_DB_TYPE", props, "dbType", Consts.DB_TYPE_MYSQL);
+        String dbUrl = resolve("RAINDROP_TEST_DB_URL", props, "dbUrl", "");
+        String dbUser = resolve("RAINDROP_TEST_DB_USER", props, "dbName", "");
+        String dbPassword = resolve("RAINDROP_TEST_DB_PASSWORD", props, "dbPassword", "");
+        String tableName = resolve("RAINDROP_TEST_TABLE_NAME", props, "tableName", "soc_raindrop_worker_test");
+
+        return RaindropDbConfig.builder()
+                .dbType(dbType)
+                .dbUrl(dbUrl)
+                .dbName(dbUser)
+                .dbPassword(dbPassword)
                 .tableName(tableName)
                 .build();
+    }
+
+    public static boolean hasTestDatabaseConfig() {
+        return StrUtils.isNotEmpty(getDefaultRaindropDbConfig().getDbUrl());
     }
 
     public static RaindropConfig getTestMillisecondConfig() {
@@ -90,100 +123,53 @@ public class BaseTest {
                 .build();
     }
 
-    /**
-     * 初始化测试数据源
-     */
     public static void initTestDataSource() {
-        if (ds != null) {
+        if (ds != null || !hasTestDatabaseConfig()) {
             return;
         }
-
         RaindropDbConfig dbConfig = getDefaultRaindropDbConfig();
-
         ds = new HikariDataSource();
         ds.setJdbcUrl(dbConfig.getDbUrl());
-        ds.setUsername(dbConfig.getDbName());
-        ds.setPassword(dbConfig.getDbPassword());
-        // HikariCP提供的优化设置
-        ds.addDataSourceProperty("cachePrepStmts", "true");
-        ds.addDataSourceProperty("prepStmtCacheSize", "250");
-        ds.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
-        ds.addDataSourceProperty("useServerPrepStmts", "true");
-        ds.addDataSourceProperty("cacheServerConfiguration", "true");
-        ds.addDataSourceProperty("elideSetAutoCommits", "true");
-        ds.addDataSourceProperty("maintainTimeStats", "false");
-
-        ds.addDataSourceProperty("maximumPoolSize", 2);
-        ds.addDataSourceProperty("minimumIdle", 2);
+        if (StrUtils.isNotEmpty(dbConfig.getDbName())) {
+            ds.setUsername(dbConfig.getDbName());
+        }
+        if (dbConfig.getDbPassword() != null) {
+            ds.setPassword(dbConfig.getDbPassword());
+        }
+        ds.setMaximumPoolSize(2);
+        ds.setMinimumIdle(1);
     }
 
     public static void dropTable() {
-        String dropSql = "DROP TABLE soc_raindrop_worker;";
-
-        Connection conn = null;
-        PreparedStatement statement = null;
-        Integer count = 0;
-        try {
-            conn = ds.getConnection();
-            statement = conn.prepareStatement(dropSql);
-            int result = statement.executeUpdate();
+        if (ds == null) {
+            return;
+        }
+        RaindropDbConfig dbConfig = getDefaultRaindropDbConfig();
+        String table = StrUtils.isNotEmpty(dbConfig.getTableName()) ? dbConfig.getTableName() : Consts.DEFAULT_TABLE_NAME;
+        String dropSql = Objects.equals(Consts.DB_TYPE_POSTGRESQL, dbConfig.getDbType().toLowerCase())
+                ? "DROP TABLE IF EXISTS \"" + table + "\";"
+                : "DROP TABLE IF EXISTS `" + table + "`;";
+        try (Connection conn = ds.getConnection();
+             PreparedStatement statement = conn.prepareStatement(dropSql)) {
+            statement.executeUpdate();
         } catch (SQLException e) {
             log.error(e.getMessage(), e);
-        }finally {
-            if (null != statement) {
-                try {
-                    statement.close();
-                } catch (SQLException e) {
-                    log.error(e.getMessage(), e);
-                }
-            }
-            if(null != conn) {
-                try {
-                    conn.close();
-                } catch (SQLException e) {
-                    log.error(e.getMessage(), e);
-                }
-            }
         }
     }
 
-    @Test
-    public void testTest() {
-        AtomicLong seq  = new AtomicLong();
-
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-        System.out.println(seq.incrementAndGet());
-
-    }
-
-
-
-    /**
-     *
-     */
     public static void benchmarkNewId(int index, int count, boolean logFlag) throws RaindropException {
         Map<Long, Boolean> idMap = new HashMap<>();
-
         long start = System.currentTimeMillis();
-
-        for (int i = 0; i < count; i ++) {
-            Long id = Raindrop.getInstance().newId();
-
-            if (null != idMap.getOrDefault(id, null)) {
-                log.error(String.format("benchmarkNewId duplicate id generated: %d", id));
+        for (int i = 0; i < count; i++) {
+            long id = Raindrop.getInstance().newId();
+            if (idMap.put(id, Boolean.TRUE) != null) {
+                throw new AssertionError("benchmarkNewId duplicate id generated: " + id);
             }
-            idMap.put(id, true);
-            if (logFlag && i%100000 == 0) {
-                log.info(String.format("benchmarkNewId new id index: %d id: %d ", i, id));
+            if (logFlag && i % 100000 == 0) {
+                log.info("benchmarkNewId new id index: {} id: {}", i, id);
             }
         }
-
         long end = System.currentTimeMillis();
-        log.info(String.format("index:%d, count:%d, time:%d", index, count, (end- start)));
+        log.info("index:{}, count:{}, time:{}", index, count, (end - start));
     }
 }
